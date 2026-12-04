@@ -1,0 +1,3 @@
+# Arguments for dump1090, see dump1090 --help. Adding the receiver location
+# with --lat and --lon improves position decoding.
+DUMP1090_ARGS="--net --quiet"

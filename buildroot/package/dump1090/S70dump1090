@@ -1,0 +1,48 @@
+#!/bin/sh
+#
+# Starts dump1090 and restarts it whenever it exits, e.g. after the SDR
+# was unplugged.
+#
+
+DAEMON=dump1090
+PIDFILE=/var/run/$DAEMON.pid
+DUMP1090_ARGS="--net --quiet"
+
+# shellcheck source=/dev/null
+[ -r "/etc/default/$DAEMON" ] && . "/etc/default/$DAEMON"
+
+start() {
+	printf 'Starting %s: ' "$DAEMON"
+	# -b puts the loop in its own process group, which stop() signals.
+	start-stop-daemon -S -q -b -m -p "$PIDFILE" -x /bin/sh -- -c \
+		"while :; do /usr/bin/$DAEMON $DUMP1090_ARGS 2>&1 | logger -t $DAEMON; sleep 5; done"
+	status=$?
+	if [ "$status" -eq 0 ]; then
+		echo "OK"
+	else
+		echo "FAIL"
+	fi
+	return "$status"
+}
+
+stop() {
+	printf 'Stopping %s: ' "$DAEMON"
+	if [ -r "$PIDFILE" ] && kill -TERM "-$(cat "$PIDFILE")" 2>/dev/null; then
+		rm -f "$PIDFILE"
+		echo "OK"
+	else
+		echo "FAIL"
+	fi
+}
+
+case "$1" in
+	start|stop)
+		"$1";;
+	restart|reload)
+		stop
+		sleep 1
+		start;;
+	*)
+		echo "Usage: $0 {start|stop|restart|reload}"
+		exit 1
+esac

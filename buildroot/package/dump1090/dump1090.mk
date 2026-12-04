@@ -35,6 +35,13 @@ define DUMP1090_INSTALL_TARGET_CMDS
 	$(INSTALL) -m 0755 -D $(@D)/view1090 $(TARGET_DIR)/usr/bin/view1090
 	$(INSTALL) -d $(TARGET_DIR)/usr/share/dump1090
 	cp -r $(@D)/public_html/* $(TARGET_DIR)/usr/share/dump1090
+	$(INSTALL) -m 0644 -D $(DUMP1090_PKGDIR)/dump1090.default \
+		$(TARGET_DIR)/etc/default/dump1090
+endef
+
+define DUMP1090_INSTALL_INIT_SYSV
+	$(INSTALL) -m 0755 -D $(DUMP1090_PKGDIR)/S70dump1090 \
+		$(TARGET_DIR)/etc/init.d/S70dump1090
 endef
 
 $(eval $(generic-package))
