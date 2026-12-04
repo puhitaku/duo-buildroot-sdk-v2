@@ -9,7 +9,15 @@ DUMP1090_SITE = $(call github,flightaware,dump1090,v$(DUMP1090_VERSION))
 DUMP1090_LICENSE = GPL-2.0+
 DUMP1090_LICENSE_FILES = LICENSE
 DUMP1090_DEPENDENCIES = host-pkgconf ncurses
-DUMP1090_MAKE_OPTS = BLADERF=no CPUFEATURES=no LIMESDR=no
+DUMP1090_MAKE_OPTS = BLADERF=no LIMESDR=no
+
+# The Makefile takes ARCH from the build host's uname, and builds the NEON
+# code only with cpu_features to choose it at runtime.
+ifeq ($(BR2_aarch64),y)
+DUMP1090_MAKE_OPTS += ARCH=aarch64 CPUFEATURES=yes
+else
+DUMP1090_MAKE_OPTS += CPUFEATURES=no
+endif
 
 ifeq ($(BR2_PACKAGE_HACKRF),y)
 DUMP1090_DEPENDENCIES += hackrf
