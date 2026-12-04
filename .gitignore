@@ -6,6 +6,7 @@ host-tools
 host-tools/
 
 device/target
+device/*/authorized_keys
 
 *~
 *.swp

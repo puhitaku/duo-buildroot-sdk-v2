@@ -2,3 +2,7 @@
 /data	d	755	0	0	-	-	-	-	-
 /newroot	d	755	0	0	-	-	-	-	-
 /rom	d	755	0	0	-	-	-	-	-
+/root/.ssh	d	700	0	0	-	-	-	-	-
+/root/.ssh/authorized_keys	f	600	0	0	-	-	-	-	-
+/home/user/.ssh	d	700	user	user	-	-	-	-	-
+/home/user/.ssh/authorized_keys	f	600	user	user	-	-	-	-	-
