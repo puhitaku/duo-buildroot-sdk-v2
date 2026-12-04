@@ -1,0 +1,25 @@
+#!/bin/sh
+#
+# Runs the fr24feed sign-up wizard, then points fr24feed at the local
+# dump1090 whatever receiver was picked in the wizard: the DVB-T choice
+# would make fr24feed start a dump1090 of its own.
+#
+
+set -e
+
+CONFIG=/etc/fr24feed.ini
+INIT=/etc/init.d/S80fr24feed
+
+set_option() {
+	if grep -q "^$1=" "$CONFIG"; then
+		sed -i "s|^$1=.*|$1=\"$2\"|" "$CONFIG"
+	else
+		echo "$1=\"$2\"" >> "$CONFIG"
+	fi
+}
+
+"$INIT" stop > /dev/null 2>&1 || true
+fr24feed --signup
+set_option receiver beast-tcp
+set_option host 127.0.0.1:30005
+"$INIT" start

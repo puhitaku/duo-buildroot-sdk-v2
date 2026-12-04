@@ -1,0 +1,48 @@
+#!/bin/sh
+#
+# Starts fr24feed and restarts it whenever it exits.
+#
+
+DAEMON=fr24feed
+PIDFILE=/var/run/$DAEMON.pid
+CONFIG=/etc/fr24feed.ini
+
+start() {
+	printf 'Starting %s: ' "$DAEMON"
+	if ! grep -Eq '^fr24key="?[0-9A-Za-z]' "$CONFIG"; then
+		echo "SKIP (no fr24key in $CONFIG, run fr24feed-signup)"
+		return 0
+	fi
+	# -b puts the loop in its own process group, which stop() signals.
+	start-stop-daemon -S -q -b -m -p "$PIDFILE" -x /bin/sh -- -c \
+		"while :; do /usr/bin/$DAEMON; sleep 10; done"
+	status=$?
+	if [ "$status" -eq 0 ]; then
+		echo "OK"
+	else
+		echo "FAIL"
+	fi
+	return "$status"
+}
+
+stop() {
+	printf 'Stopping %s: ' "$DAEMON"
+	if [ -r "$PIDFILE" ] && kill -TERM "-$(cat "$PIDFILE")" 2>/dev/null; then
+		rm -f "$PIDFILE"
+		echo "OK"
+	else
+		echo "FAIL"
+	fi
+}
+
+case "$1" in
+	start|stop)
+		"$1";;
+	restart|reload)
+		stop
+		sleep 1
+		start;;
+	*)
+		echo "Usage: $0 {start|stop|restart|reload}"
+		exit 1
+esac

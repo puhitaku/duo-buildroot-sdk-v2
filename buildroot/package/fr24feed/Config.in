@@ -1,0 +1,12 @@
+config BR2_PACKAGE_FR24FEED
+	bool "fr24feed"
+	depends on BR2_aarch64
+	help
+	  Flightradar24 feeder client. It forwards ADS-B data from a
+	  local decoder such as dump1090 to Flightradar24.
+
+	  This installs the prebuilt, statically linked binary that
+	  Flightradar24 distributes. Run fr24feed-signup once on the
+	  target to obtain a sharing key.
+
+	  https://www.flightradar24.com/share-your-data
