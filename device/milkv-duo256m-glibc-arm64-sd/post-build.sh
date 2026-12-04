@@ -16,5 +16,9 @@ for home in root home/user; do
 	install -D -m 0600 "$keys" "$TARGET_DIR/$home/.ssh/authorized_keys"
 done
 
+# The device tree gives the LED the heartbeat trigger, which S99user would
+# fight over by running blink.sh.
+rm -f "$TARGET_DIR/mnt/system/blink.sh"
+
 commit=$(git -c safe.directory='*' -C "$BOARD_DIR" describe --always --dirty 2>/dev/null || echo unknown)
 echo "$(date -u +%Y%m%dT%H%M%SZ)-$commit" >"$TARGET_DIR/etc/fw-version"
