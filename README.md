@@ -39,8 +39,11 @@ Install GNU make 4.4 or later in the container: with 4.3, sub-makes fail with "w
 ### System
 
 - Hostname `milkv`, reachable as `milkv.local` (Avahi). Ethernet uses DHCP.
+- The MAC address is derived from the chip's unique ID, so it stays the same.
 - SSH as `root` or `user`, with the keys built in or a password: `user` / `password`, `root` / `milkv`.
 - vim, tmux and htop are installed.
+- The LED shows a heartbeat, and the hardware watchdog resets the board when it hangs.
+- The USB port stays in host mode for the RTL-SDR.
 
 ### Feeding
 
