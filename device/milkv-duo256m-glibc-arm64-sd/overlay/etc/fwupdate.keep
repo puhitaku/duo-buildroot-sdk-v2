@@ -7,3 +7,4 @@
 /etc/shadow
 /home
 /root
+/var/db/dhcpcd
