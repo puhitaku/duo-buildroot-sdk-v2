@@ -1,0 +1,49 @@
+#!/bin/sh
+#
+# The kernel runs this as init (init=/sbin/overlay-init). It puts a writable
+# overlay kept on the data partition over the read-only root and hands over
+# to the real init. As in OpenWrt, the read-only root stays at /rom.
+#
+# Touching /data/overlay/reset and rebooting discards all changes.
+#
+
+DATA_DEV=/dev/mmcblk0p3
+
+log() {
+	echo "overlay-init: $*" >/dev/kmsg
+}
+
+mount_data() {
+	mount -t ext4 -o noatime "$DATA_DEV" /data
+}
+
+mount -t proc proc /proc
+
+if ! mount_data; then
+	log "checking $DATA_DEV"
+	e2fsck -p "$DATA_DEV"
+	if ! mount_data; then
+		log "cannot mount $DATA_DEV, changes will be lost at reboot"
+		mount -t tmpfs -o mode=0755 tmpfs /data
+	fi
+fi
+
+if [ -e /data/overlay/reset ]; then
+	log "discarding all changes"
+	rm -rf /data/overlay
+fi
+mkdir -p /data/overlay/upper /data/overlay/work
+
+if ! mount -t overlay overlay \
+	-o lowerdir=/,upperdir=/data/overlay/upper,workdir=/data/overlay/work \
+	/newroot; then
+	log "cannot mount the overlay, booting read-only"
+	exec /sbin/init "$@"
+fi
+
+cd /newroot || exec /sbin/init "$@"
+pivot_root . rom
+mount -o move /rom/proc /proc
+mount -o move /rom/dev /dev
+mount -o move /rom/data /data
+exec chroot . /sbin/init "$@"

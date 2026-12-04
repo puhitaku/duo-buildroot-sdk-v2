@@ -1,0 +1,68 @@
+#!/bin/sh
+#
+# Usage: fwupdate [-n] BUNDLE
+#
+# Stages an update bundle built by the SDK and reboots into the recovery
+# initramfs, which writes it. The result is in /data/update/status after
+# the next boot.
+#
+# The update discards the changes in the overlay except those under the
+# paths in /etc/fwupdate.keep. -n keeps all of them.
+#
+
+set -eu
+
+# shellcheck source=SCRIPTDIR/../lib/fwupdate/bundle.sh
+. /usr/lib/fwupdate/bundle.sh
+
+UPDATE_DIR=/data/update
+FLAG=/boot/bootenv.txt
+
+die() {
+	echo "fwupdate: $*" >&2
+	exit 1
+}
+
+usage() {
+	echo "Usage: fwupdate [-n] BUNDLE" >&2
+	exit 2
+}
+
+keep_all=0
+while getopts n opt; do
+	case $opt in
+	n) keep_all=1 ;;
+	*) usage ;;
+	esac
+done
+shift $((OPTIND - 1))
+[ $# -eq 1 ] || usage
+bundle=$1
+
+grep -q ' /data ext4 ' /proc/mounts || die "the data partition is not mounted on /data"
+grep -q ' /boot vfat ' /proc/mounts || die "the boot partition is not mounted on /boot"
+
+board=$(sed -n 's/^board=//p' /mnt/system/sdk-release)
+[ "$(bundle_get "$bundle" board)" = "$board" ] || die "$bundle is not for $board"
+echo "Verifying $bundle"
+bundle_verify "$bundle" || die "$bundle is broken"
+
+mkdir -p "$UPDATE_DIR"
+if [ "$(readlink -f "$bundle")" != "$UPDATE_DIR/bundle.tar" ]; then
+	cp "$bundle" "$UPDATE_DIR/bundle.tar.tmp"
+	mv "$UPDATE_DIR/bundle.tar.tmp" "$UPDATE_DIR/bundle.tar"
+fi
+if [ $keep_all -eq 1 ]; then
+	rm -f "$UPDATE_DIR/keep.list"
+else
+	sed -e '/^#/d' -e '/^$/d' /etc/fwupdate.keep >"$UPDATE_DIR/keep.list"
+fi
+rm -f "$UPDATE_DIR/status"
+
+echo "boot_mode=update" >"$FLAG.tmp"
+sync
+mv "$FLAG.tmp" "$FLAG"
+sync
+
+echo "Rebooting to install $(bundle_get "$bundle" version)"
+reboot

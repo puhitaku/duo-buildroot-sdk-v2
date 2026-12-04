@@ -623,8 +623,10 @@ br-rootfs-pack:
 	${Q}rm -rf $(BR_MV_VENDOR_DIR)
 
 	# copy rootfs to rawimg dir
-	${Q}cp $(TARGET_OUTPUT_DIR)/images/rootfs.ext4 $(OUTPUT_DIR)/rawimages/rootfs_ext4.$(STORAGE_TYPE)
-	$(call raw2cimg ,rootfs_ext4.$(STORAGE_TYPE))
+	${Q}if grep -q '^BR2_TARGET_ROOTFS_EXT2=y' $(TARGET_OUTPUT_DIR)/.config; then \
+		cp $(TARGET_OUTPUT_DIR)/images/rootfs.ext4 $(OUTPUT_DIR)/rawimages/rootfs_ext4.$(STORAGE_TYPE) && \
+		python3 $(COMMON_TOOLS_PATH)/image_tool/raw2cimg.py $(OUTPUT_DIR)/rawimages/rootfs_ext4.$(STORAGE_TYPE) $(OUTPUT_DIR) $(FLASH_PARTITION_XML); \
+	fi
 
 # TODO A/B boot is currently not supported when CONFIG_BUILDROOT_FS is enabled
 ifeq ($(CONFIG_BUILDROOT_FS),y)
@@ -643,6 +645,15 @@ endif
 endif
 endif
 
+# Boards with a recovery directory mount their root read-only and get
+# updates through bundles that recovery.sd, a kernel with an initramfs,
+# writes to the SD card.
+SD_BOARD_DIR := $(TOP_DIR)/device/$(MV_BOARD)
+SD_RECOVERY_DIR := $(SD_BOARD_DIR)/recovery
+ifneq ($(wildcard $(SD_RECOVERY_DIR)),)
+sd_image: sd-recovery
+endif
+
 sd_image:
 	$(call print_target)
 	-${Q}rm  $(OUTPUT_DIR)/fs
@@ -654,7 +665,31 @@ ifeq ($(CONFIG_BUILDROOT_FS),y)
 else
 	${Q}ln -s $(OUTPUT_DIR)/rootfs $(OUTPUT_DIR)/fs
 endif
+ifneq ($(wildcard $(SD_RECOVERY_DIR)),)
+	${Q}cp $(BR_DIR)/output/$(BR_BOARD)/images/rootfs.squashfs $(OUTPUT_DIR)/rootfs.squashfs
+endif
 	$(TOP_DIR)/device/gen_burn_image_sd.sh $(OUTPUT_DIR)
+ifneq ($(wildcard $(SD_RECOVERY_DIR)),)
+	${Q}$(SD_BOARD_DIR)/mkbundle.sh $(OUTPUT_DIR)/$(MV_BOARD).bundle.tar $(MV_BOARD) \
+		$$(cat $(BR_DIR)/output/$(BR_BOARD)/target/etc/fw-version) \
+		$(OUTPUT_DIR)/rootfs.squashfs $(OUTPUT_DIR)/rawimages/boot.sd
+endif
+
+sd-recovery: export BOARD_DIR=$(SD_BOARD_DIR)
+sd-recovery: kernel-dts
+	$(call print_target)
+	${Q}$(COMMON_TOOLS_PATH)/gen_init_cpio $(SD_RECOVERY_DIR)/initramfs.list | gzip -9 > $(RAMDISK_PATH)/$(RAMDISK_OUTPUT_FOLDER)/recovery.cpio.gz
+	${Q}cp -f "${RAMDISK_PATH}/${RAMDISK_OUTPUT_FOLDER}/../configs/multi.its" "${BUILD_PATH}/output/multi.its.tmp"
+	${Q}python3 "${BUILD_PATH}/scripts/boards_scan.py" --gen_single_board_its --chip_name "${CHIP}" --board_name "${BOARD}"
+	${Q}mv "${BUILD_PATH}/output/multi.its.tmp" "${RAMDISK_PATH}/${RAMDISK_OUTPUT_FOLDER}/recovery.its"
+	${Q}gzip -9 -c ${RAMDISK_PATH}/${RAMDISK_OUTPUT_FOLDER}/Image > ${RAMDISK_PATH}/${RAMDISK_OUTPUT_FOLDER}/Image.gz
+	${Q}sed -i "s/data = \/incbin\/(\".\/rootfs.cpio.gz\");/data = \/incbin\/(\".\/recovery.cpio.gz\");/g" ${RAMDISK_PATH}/${RAMDISK_OUTPUT_FOLDER}/recovery.its
+	${Q}sed -i "s/arch = \"arm64\";/arch = \"$(patsubst "%",%,$(CONFIG_ARCH))\";/g" ${RAMDISK_PATH}/${RAMDISK_OUTPUT_FOLDER}/recovery.its
+ifeq ($(CONFIG_KERNEL_ENTRY_HACK),y)
+	${Q}sed -i "s/load = <0x0 0x.*>;/load = <0x0 $(CONFIG_KERNEL_ENTRY_HACK_ADDR)>;/g" ${RAMDISK_PATH}/${RAMDISK_OUTPUT_FOLDER}/recovery.its
+	${Q}sed -i "s/entry = <0x0 0x.*>;/entry = <0x0 $(CONFIG_KERNEL_ENTRY_HACK_ADDR)>;/g" ${RAMDISK_PATH}/${RAMDISK_OUTPUT_FOLDER}/recovery.its
+endif
+	${UBOOT_PATH}/build/${CHIP}_${BOARD}/tools/mkimage -f ${RAMDISK_PATH}/${RAMDISK_OUTPUT_FOLDER}/recovery.its -k $(RAMDISK_PATH)/keys -r $(OUTPUT_DIR)/recovery.sd
 
 jffs2:
 	$(call print_target)

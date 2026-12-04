@@ -277,6 +277,7 @@ function pack_burn_image
 
 function pack_sd_image
 {(
+  _build_kernel_env
   pushd "$BUILD_PATH"
   make sd_image || return "$?"
   popd

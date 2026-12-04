@@ -1,0 +1,81 @@
+#!/bin/sh
+#
+# Recovery initramfs that U-Boot boots while bootenv.txt sets
+# boot_mode=update. It writes the bundle staged by fwupdate and reboots.
+#
+# bootenv.txt is removed only when the update is done or the bundle was
+# rejected before anything was written, so a power cut retries the update.
+#
+
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin
+
+/bin/busybox --install -s
+mount -t devtmpfs devtmpfs /dev
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+exec </dev/console >/dev/console 2>&1
+
+# shellcheck source=SCRIPTDIR/../overlay/usr/lib/fwupdate/bundle.sh
+. /usr/lib/fwupdate/bundle.sh
+# shellcheck source=SCRIPTDIR/recovery.sh
+. /usr/lib/fwupdate/recovery.sh
+
+BOOT_DEV=/dev/mmcblk0p1
+ROOT_DEV=/dev/mmcblk0p2
+DATA_DEV=/dev/mmcblk0p3
+BOOT_DIR=/boot
+OVERLAY_DIR=/data/overlay
+UPDATE_DIR=/data/update
+BUNDLE=$UPDATE_DIR/bundle.tar
+KEEP_LIST=$UPDATE_DIR/keep.list
+WRITING=$UPDATE_DIR/writing
+
+log() {
+	echo "recovery: $*" | tee -a "$UPDATE_DIR/log"
+}
+
+emergency() {
+	log "$1, starting a shell"
+	echo "error: $1" >"$UPDATE_DIR/status"
+	sync
+	exec /bin/sh
+}
+
+finish() {
+	log "$1"
+	echo "$1" >"$UPDATE_DIR/status"
+	rm -f "$BUNDLE" "$KEEP_LIST" "$WRITING" "$BOOT_DIR/bootenv.txt"
+	sync
+	umount "$BOOT_DIR" /data
+	reboot -f
+}
+
+i=0
+while [ ! -b "$DATA_DEV" ] && [ $i -lt 10 ]; do
+	sleep 1
+	i=$((i + 1))
+done
+
+if ! mount -t ext4 "$DATA_DEV" /data; then
+	echo "recovery: cannot mount $DATA_DEV, starting a shell"
+	exec /bin/sh
+fi
+mkdir -p "$UPDATE_DIR"
+mount -t vfat "$BOOT_DEV" "$BOOT_DIR" || emergency "cannot mount $BOOT_DEV"
+
+log "verifying $BUNDLE"
+if ! bundle_verify "$BUNDLE"; then
+	[ -e "$WRITING" ] && emergency "the bundle is broken after a partial update"
+	finish "error: no valid bundle"
+fi
+version=$(bundle_get "$BUNDLE" version)
+
+touch "$WRITING"
+sync
+log "writing rootfs of $version"
+write_rootfs || emergency "writing rootfs failed"
+log "writing boot.sd"
+write_boot || emergency "writing boot.sd failed"
+log "resetting the overlay"
+reset_overlay || emergency "resetting the overlay failed"
+finish "ok $version"

@@ -45,7 +45,8 @@ function milkv_pack_sd()
   [ ! -d out ] && mkdir out
 
   img_in="${OUTPUT_DIR}/${MILKV_BOARD}.img"
-  img_out="${MILKV_BOARD}_`date +%Y-%m%d-%H%M`.img"
+  img_stem="${MILKV_BOARD}_`date +%Y-%m%d-%H%M`"
+  img_out="${img_stem}.img"
 
   if [ -f "${img_in}" ]; then
     mv ${img_in} out/${img_out}
@@ -53,6 +54,12 @@ function milkv_pack_sd()
   else
     show_err "Create SD image failed!"
     exit 1
+  fi
+
+  bundle_in="${OUTPUT_DIR}/${MILKV_BOARD}.bundle.tar"
+  if [ -f "${bundle_in}" ]; then
+    mv ${bundle_in} out/${img_stem}.bundle.tar
+    show_info "Create update bundle successful: out/${img_stem}.bundle.tar"
   fi
 }
 
