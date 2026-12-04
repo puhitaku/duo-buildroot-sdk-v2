@@ -6,26 +6,14 @@ on:
       - 'v*'
   workflow_dispatch:
 
+env:
+  BOARD: milkv-duo256m-glibc-arm64-sd
+
 jobs:
   build:
     permissions:
       contents: "write"
     runs-on: ubuntu-22.04
-
-    strategy:
-      fail-fast: false
-      matrix:
-        model: [duo, duo256m, duos]
-        toolchains: [glibc-arm64, musl-riscv64]
-        flash: [sd, emmc]
-        exclude:
-          - model: duo
-            toolchains: glibc-arm64
-          - model: duo
-            toolchains: musl-riscv64
-            flash: emmc
-          - model: duo256m
-            flash: emmc
 
     steps:
       - name: Update Apt Cache
@@ -64,7 +52,6 @@ jobs:
       - name: Set Environment
         run: |
           echo "REF=${GITHUB_REF#refs/*/}" >> $GITHUB_ENV
-          echo "BOARD=milkv-${{ matrix.model }}-${{ matrix.toolchains }}-${{ matrix.flash }}" >> $GITHUB_ENV
           tag=$(git tag --points-at HEAD)
           if [ -z "$tag" ]; then
             echo "TAG=$(date +"%Y.%m.%d")" >> $GITHUB_ENV
@@ -91,11 +78,11 @@ jobs:
           ls -lh out
           mkdir release
           for file in out/*; do
-            if [[ $file == *".zip" ]]; then
-              cp "$file" "release/${{ env.BOARD }}_${{ env.TAG }}.zip"
-            elif [[ $file == *".img" ]]; then
+            if [[ $file == *".img" ]]; then
               cp "$file" "release/${{ env.BOARD }}_${{ env.TAG }}.img"
               zip -jrm "release/${{ env.BOARD }}_${{ env.TAG }}.img.zip" "release/${{ env.BOARD }}_${{ env.TAG }}.img"
+            elif [[ $file == *".bundle.tar" ]]; then
+              cp "$file" "release/${{ env.BOARD }}_${{ env.TAG }}.bundle.tar"
             fi
           done
           ls -lh release
@@ -111,11 +98,8 @@ jobs:
           replacesArtifacts: true
           token: ${{ secrets.GITHUB_TOKEN }}
           body: |
-            ### Change log ${{ env.TAG }}
-            - ...
-            ### Known Issues
-            - ...
-            ### Official Documentation
-            [https://milkv.io/docs/duo/overview](https://milkv.io/docs/duo/overview)
+            Flightradar24 feeder image for Milk-V Duo 256M (Cortex-A53).
+            - `*.img.zip`: SD card image
+            - `*.bundle.tar`: update bundle for `fwupdate`
           draft: false
           prerelease: false
