@@ -59,6 +59,14 @@ config CVITEK_SD_OVERLAY_ROOT
 	  boot_mode from bootenv.txt on the boot partition if the file exists;
 	  boot_mode=update boots recovery.sd instead of boot.sd.
 
+config CVITEK_ETHADDR_FROM_UID
+	bool "Derive the MAC address from the chip's unique ID"
+	select BOARD_LATE_INIT
+	help
+	  Set ethaddr to a locally administered address derived from the
+	  unique ID in efuse, so that the address passed to Linux stays the
+	  same across boots.
+
 config ENV_SIZE
     default 0x10000 if ENV_IS_IN_SPI_FLASH
     default 0x20000 if ENV_IS_IN_MMC

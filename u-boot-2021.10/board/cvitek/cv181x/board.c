@@ -23,6 +23,8 @@
 #include <linux/delay.h>
 #include <bootstage.h>
 #include <configs/cv181x-asic.h>
+#include <net.h>
+#include <u-boot/crc.h>
 
 #if defined(__riscv)
 #include <asm/csr.h>
@@ -273,6 +275,29 @@ int board_init(void)
 	cvi_board_init();
 	return 0;
 }
+
+#ifdef CONFIG_CVITEK_ETHADDR_FROM_UID
+/* NET_RANDOM_ETHADDR would hand Linux a new MAC address at every boot. */
+int board_late_init(void)
+{
+	u32 uid[2];
+	u32 hash;
+	u8 mac[ARP_HLEN];
+
+	/* The shadow words that Linux shows in /sys/class/cvi-base/base_uid */
+	uid[0] = mmio_read_32(EFUSE_BASE + 0x10c);
+	uid[1] = mmio_read_32(EFUSE_BASE + 0x110);
+	if (!uid[0] && !uid[1])
+		return 0;
+
+	hash = crc32(0, (u8 *)uid, sizeof(uid));
+	mac[0] = 0x02; /* locally administered, unicast */
+	mac[1] = crc32(hash, (u8 *)uid, sizeof(uid));
+	memcpy(&mac[2], &hash, sizeof(hash));
+
+	return eth_env_set_enetaddr("ethaddr", mac);
+}
+#endif
 
 #if defined(__aarch64__)
 int dram_init(void)
