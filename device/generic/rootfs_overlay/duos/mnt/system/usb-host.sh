@@ -25,5 +25,5 @@ sleep 0.5
 set_gpio ${usb_en} 1
 sleep 0.5
 
-echo host > /proc/cviusb/otg_role >> /tmp/usb.log 2>&1
+echo host 2>> /tmp/usb.log > /proc/cviusb/otg_role
 

@@ -1,4 +1,4 @@
 #!/bin/sh
 
-echo host > /proc/cviusb/otg_role >> /tmp/usb.log 2>&1
+echo host 2>> /tmp/usb.log > /proc/cviusb/otg_role
 
