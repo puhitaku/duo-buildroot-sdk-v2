@@ -51,6 +51,14 @@ config CVITEK_SPI_FLASH
 	select CMD_SF
     select CVI_SPIF
 
+config CVITEK_SD_OVERLAY_ROOT
+	bool "Read-only SD root with an overlay and a recovery boot mode"
+	help
+	  Mount ROOTFS read-only as squashfs and start /sbin/overlay-init,
+	  which puts a writable overlay on top of it. Before booting, import
+	  boot_mode from bootenv.txt on the boot partition if the file exists;
+	  boot_mode=update boots recovery.sd instead of boot.sd.
+
 config ENV_SIZE
     default 0x10000 if ENV_IS_IN_SPI_FLASH
     default 0x20000 if ENV_IS_IN_MMC

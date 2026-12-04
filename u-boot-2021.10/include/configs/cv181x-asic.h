@@ -222,6 +222,8 @@
 			    #define ROOTARGSB "ubi.mtd=ROOTFS_B ubi.block=0,0"
             #endif
 		#endif /* CONFIG_SKIP_RAMDISK */
+	#elif defined(CONFIG_SD_BOOT) && defined(CONFIG_CVITEK_SD_OVERLAY_ROOT)
+		#define ROOTARGS "root=" ROOTFS_DEV " rootfstype=squashfs rootwait ro init=/sbin/overlay-init"
 	#elif defined(CONFIG_SD_BOOT) || defined(CONFIG_EMMC_SUPPORT)
 		#define ROOTARGS "root=" ROOTFS_DEV " rootwait rw"
 	#else
@@ -301,6 +303,24 @@
 	#define SET_BOOTARGS "setenv bootargs ${reserved_mem} ${root} ${mtdparts} " \
 					"console=$consoledev,$baudrate $othbootargs;"
 
+	#ifdef CONFIG_CVITEK_SD_OVERLAY_ROOT
+	#define SD_BOOTM_COMMAND \
+				SET_BOOTARGS \
+				"mmc dev 0; " \
+				"if fatload mmc 0 ${uImage_addr} bootenv.txt; then " \
+				"env import -t -r ${uImage_addr} ${filesize} boot_mode; " \
+				"fi; " \
+				"if test \"${boot_mode}\" = update; then " \
+				"setenv sd_image recovery.sd; " \
+				"else " \
+				"setenv sd_image boot.sd; " \
+				"fi; " \
+				"echo Boot ${sd_image} from SD ...;" \
+				"fatload mmc 0 ${uImage_addr} ${sd_image}; " \
+				"if test $? -eq 0; then " \
+				UBOOT_VBOOT_BOOTM_COMMAND \
+				"fi;"
+	#else
 	#define SD_BOOTM_COMMAND \
 				SET_BOOTARGS \
 				"echo Boot from SD ...;" \
@@ -308,6 +328,7 @@
 				"if test $? -eq 0; then " \
 				UBOOT_VBOOT_BOOTM_COMMAND \
 				"fi;"
+	#endif
 
 	#ifndef CONFIG_SD_BOOT
 		#ifdef CONFIG_ENABLE_ALIOS_UPDATE
