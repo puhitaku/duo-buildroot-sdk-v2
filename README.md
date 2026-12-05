@@ -56,6 +56,7 @@ fr24feed-signup
 
 It runs the fr24feed sign-up wizard, then points fr24feed at dump1090 whatever receiver you pick.
 After that, the board feeds whenever it is powered on.
+Its status page is at http://milkv.local:8754/, and both log to `/var/log/messages`.
 
 ### Storage
 
