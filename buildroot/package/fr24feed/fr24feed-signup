@@ -22,4 +22,5 @@ set_option() {
 fr24feed --signup
 set_option receiver beast-tcp
 set_option host 127.0.0.1:30005
+set_option bind-interface 0.0.0.0
 "$INIT" start
