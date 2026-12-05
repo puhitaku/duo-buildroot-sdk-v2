@@ -13,7 +13,6 @@ start() {
 		echo "SKIP (no fr24key in $CONFIG, run fr24feed-signup)"
 		return 0
 	fi
-	# -b puts the loop in its own process group, which stop() signals.
 	start-stop-daemon -S -q -b -m -p "$PIDFILE" -x /bin/sh -- -c \
 		"while :; do /usr/bin/$DAEMON; sleep 10; done"
 	status=$?
@@ -27,8 +26,10 @@ start() {
 
 stop() {
 	printf 'Stopping %s: ' "$DAEMON"
-	if [ -r "$PIDFILE" ] && kill -TERM "-$(cat "$PIDFILE")" 2>/dev/null; then
+	if start-stop-daemon -K -q -p "$PIDFILE"; then
 		rm -f "$PIDFILE"
+		# Killing the loop leaves fr24feed running.
+		start-stop-daemon -K -q -x "/usr/bin/$DAEMON"
 		echo "OK"
 	else
 		echo "FAIL"
