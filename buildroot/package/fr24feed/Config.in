@@ -1,6 +1,9 @@
 config BR2_PACKAGE_FR24FEED
 	bool "fr24feed"
 	depends on BR2_aarch64
+	depends on BR2_USE_MMU # bash
+	select BR2_PACKAGE_BUSYBOX_SHOW_OTHERS # bash
+	select BR2_PACKAGE_BASH # runtime
 	help
 	  Flightradar24 feeder client. It forwards ADS-B data from a
 	  local decoder such as dump1090 to Flightradar24.
