@@ -11,9 +11,14 @@ env:
 
 jobs:
   build:
-    permissions:
-      contents: "write"
     runs-on: ubuntu-22.04
+    strategy:
+      matrix:
+        flavor: ['', camera]
+    env:
+      FLAVOR: ${{ matrix.flavor }}
+    outputs:
+      tag: ${{ steps.env.outputs.tag }}
 
     steps:
       - name: Update Apt Cache
@@ -50,48 +55,71 @@ jobs:
           tar xf dl.tar -C buildroot/
 
       - name: Set Environment
+        id: env
         run: |
           echo "REF=${GITHUB_REF#refs/*/}" >> $GITHUB_ENV
-          tag=$(git tag --points-at HEAD)
+          tag=$(git tag --points-at HEAD | tail -n 1)
           if [ -z "$tag" ]; then
-            echo "TAG=$(date +"%Y.%m.%d")" >> $GITHUB_ENV
-          else
-            echo "TAG=$(git tag --points-at HEAD | tail -n 1)" >> $GITHUB_ENV
+            tag=$(date +"%Y.%m.%d")
           fi
+          echo "TAG=$tag" >> $GITHUB_ENV
+          echo "tag=$tag" >> $GITHUB_OUTPUT
+          echo "NAME=${BOARD}${FLAVOR:+-$FLAVOR}" >> $GITHUB_ENV
 
       - name: Check Environment
         run: |
           echo "env.REF: ${{ env.REF }}"
           echo "env.BOARD: ${{ env.BOARD }}"
+          echo "env.NAME: ${{ env.NAME }}"
           echo "evn.TAG: ${{ env.TAG }}"
 
       - name: Run Docker Container
         run: |
           docker run --privileged -itd --name duodocker -v $(pwd):/home/work milkvtech/milkv-duo:latest /bin/bash
 
-      - name: Build ${{ env.BOARD }}
+      - name: Build ${{ env.NAME }}
         run: |
-          docker exec duodocker /bin/bash -c "cd /home/work && export FORCE_UNSAFE_CONFIGURE=1 && ./build.sh ${{ env.BOARD }}"
+          docker exec -e FLAVOR duodocker /bin/bash -c "cd /home/work && export FORCE_UNSAFE_CONFIGURE=1 && ./build.sh ${{ env.BOARD }}"
 
-      - name: Compress ${{ env.BOARD }}
+      - name: Compress ${{ env.NAME }}
         run: |
           ls -lh out
           mkdir release
           for file in out/*; do
             if [[ $file == *".img" ]]; then
-              cp "$file" "release/${{ env.BOARD }}_${{ env.TAG }}.img"
-              zip -jrm "release/${{ env.BOARD }}_${{ env.TAG }}.img.zip" "release/${{ env.BOARD }}_${{ env.TAG }}.img"
+              cp "$file" "release/${{ env.NAME }}_${{ env.TAG }}.img"
+              zip -jrm "release/${{ env.NAME }}_${{ env.TAG }}.img.zip" "release/${{ env.NAME }}_${{ env.TAG }}.img"
             elif [[ $file == *".bundle.tar" ]]; then
-              cp "$file" "release/${{ env.BOARD }}_${{ env.TAG }}.bundle.tar"
+              cp "$file" "release/${{ env.NAME }}_${{ env.TAG }}.bundle.tar"
             fi
           done
           ls -lh release
 
+      - name: Upload ${{ env.NAME }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ env.NAME }}
+          path: release/*
+          retention-days: 1
+
+  release:
+    needs: build
+    permissions:
+      contents: "write"
+    runs-on: ubuntu-22.04
+
+    steps:
+      - name: Download Images
+        uses: actions/download-artifact@v4
+        with:
+          pattern: release-*
+          path: release
+          merge-multiple: true
+
       - name: Upload Images
         uses: ncipollo/release-action@main
-        if: success()
         with:
-          tag: "${{ env.TAG }}"
+          tag: "${{ needs.build.outputs.tag }}"
           artifacts: "${{ github.workspace }}/release/*"
           allowUpdates: true
           removeArtifacts: false
@@ -99,6 +127,8 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
           body: |
             Flightradar24 feeder image for Milk-V Duo 256M (Cortex-A53).
+            - `milkv-duo256m-glibc-arm64-sd_*`: the feeder
+            - `milkv-duo256m-glibc-arm64-sd-camera_*`: the feeder, plus a USB webcam stream over RTSP
             - `*.img.zip`: SD card image
             - `*.bundle.tar`: update bundle for `fwupdate`
           draft: false

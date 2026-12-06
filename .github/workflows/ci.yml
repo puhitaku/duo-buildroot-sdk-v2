@@ -14,6 +14,7 @@ env:
 
 jobs:
   build:
+    name: ${{ matrix.model }}-${{ matrix.toolchains }}-${{ matrix.flash }}${{ matrix.flavor && format('-{0}', matrix.flavor) }}
     runs-on: ubuntu-22.04
     strategy:
       fail-fast: false
@@ -21,6 +22,7 @@ jobs:
         model: [duo256m]
         toolchains: [glibc-arm64]
         flash: [sd]
+        flavor: ['', camera]
 
     steps:
       - name: Update Apt Cache
@@ -66,7 +68,7 @@ jobs:
       - name: Build ${{ matrix.model }}-${{ matrix.toolchains }}-${{ matrix.flash }}
         run: |
           TARGET="milkv-${{ matrix.model }}-${{ matrix.toolchains }}-${{ matrix.flash }}"
-          ./build.sh ${TARGET}
+          FLAVOR="${{ matrix.flavor }}" ./build.sh ${TARGET}
 
       - name: Compress ${{ matrix.model }}-${{ matrix.toolchains }}-${{ matrix.flash }}
         run: |
@@ -77,6 +79,6 @@ jobs:
       - name: Upload ${{ matrix.model }}-${{ matrix.toolchains }}-${{ matrix.flash }}
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.model }}-${{ matrix.toolchains }}-${{ matrix.flash }}
+          name: ${{ matrix.model }}-${{ matrix.toolchains }}-${{ matrix.flash }}${{ matrix.flavor && format('-{0}', matrix.flavor) }}
           path: out/*.zst
           retention-days: 30
