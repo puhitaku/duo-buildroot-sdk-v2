@@ -7,6 +7,17 @@ DAEMON=fr24feed
 PIDFILE=/var/run/$DAEMON.pid
 CONFIG=/etc/fr24feed.ini
 
+# S99user loads the codec modules and then drops the page cache. Before fr24feed
+# listens, that would make it page in its binary twice, along with the modules.
+wait_listen() {
+	i=0
+	until netstat -ltn | grep -q ":$1 "; do
+		[ "$i" -ge 60 ] && return 1
+		i=$((i + 1))
+		sleep 1
+	done
+}
+
 start() {
 	printf 'Starting %s: ' "$DAEMON"
 	if ! grep -Eq '^fr24key="?[0-9A-Za-z]' "$CONFIG"; then
@@ -17,6 +28,7 @@ start() {
 		"while :; do /usr/bin/$DAEMON 2>&1 | logger -t $DAEMON; sleep 10; done"
 	status=$?
 	if [ "$status" -eq 0 ]; then
+		wait_listen 8754 || printf 'not listening yet, '
 		echo "OK"
 	else
 		echo "FAIL"
