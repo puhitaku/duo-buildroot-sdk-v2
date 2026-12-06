@@ -3,6 +3,7 @@
 /etc/default/dump1090
 /etc/dropbear
 /etc/fr24feed.ini
+/etc/go2rtc.yaml
 /etc/fwupdate.keep
 /etc/shadow
 /home
