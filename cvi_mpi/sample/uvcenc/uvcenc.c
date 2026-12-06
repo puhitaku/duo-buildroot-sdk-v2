@@ -130,6 +130,17 @@ static int jpeg_is_422(const unsigned char *p, unsigned int len)
 	return 0;
 }
 
+/*
+ * Whether a JPEG frame ends with EOI, after any padding. VDEC waits for the
+ * rest of a truncated frame and then fails every frame after it.
+ */
+static int jpeg_complete(const unsigned char *p, unsigned int len)
+{
+	while (len > 2 && !p[len - 1])
+		len--;
+	return len > 2 && p[len - 2] == 0xff && p[len - 1] == 0xd9;
+}
+
 static void list_formats(const char *path)
 {
 	struct v4l2_capability cap;
@@ -299,10 +310,20 @@ static void source_release(struct source *src)
 static unsigned char *source_next(struct source *src, unsigned int *len)
 {
 	if (src->data) {
-		size_t i = src->next++ % src->count;
+		size_t tries;
 
-		*len = src->offsets[i + 1] - src->offsets[i];
-		return src->data + src->offsets[i];
+		for (tries = 0; tries < src->count; tries++) {
+			size_t i = src->next++ % src->count;
+			unsigned char *p = src->data + src->offsets[i];
+
+			*len = src->offsets[i + 1] - src->offsets[i];
+			if (jpeg_complete(p, *len))
+				return p;
+			frames_bad++;
+		}
+		fprintf(stderr, "no complete JPEG frame\n");
+		failed = 1;
+		return NULL;
 	}
 	for (;;) {
 		fd_set fds;
@@ -330,7 +351,8 @@ static unsigned char *source_next(struct source *src, unsigned int *len)
 			return NULL;
 		}
 		/* A frame that the camera did not send in full. */
-		if (src->cur.flags & V4L2_BUF_FLAG_ERROR) {
+		if ((src->cur.flags & V4L2_BUF_FLAG_ERROR) ||
+		    !jpeg_complete(src->maps[src->cur.index], src->cur.bytesused)) {
 			frames_bad++;
 			source_release(src);
 			continue;
@@ -854,7 +876,8 @@ bad:
 			source_release(&src);
 		t = now();
 		/* Skip a broken frame, but not a camera that sends only those. */
-		if (r == CVI_ERR_VDEC_ERR_SEND_FAILED && t - last_ok < 2) {
+		if ((r == CVI_ERR_VDEC_ERR_SEND_FAILED || r == CVI_ERR_VDEC_ERR_GET_FAILED) &&
+		    t - last_ok < 2) {
 			frames_bad++;
 			continue;
 		}
