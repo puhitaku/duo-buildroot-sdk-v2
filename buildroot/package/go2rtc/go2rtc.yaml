@@ -1,0 +1,12 @@
+# uvcenc opens the camera only while someone watches the stream.
+# SIGTERM lets it release the codecs. Its options: /mnt/system/usr/bin/uvcenc -h
+streams:
+  cam: exec:/mnt/system/usr/bin/uvcenc -s 1920x1080 -r 15 -m vbr -b 4000#killsignal=15#killtimeout=5
+
+# The API can add streams that run commands as root.
+api:
+  listen: "127.0.0.1:1984"
+
+# WebRTC needs the API for signaling.
+webrtc:
+  listen: ""

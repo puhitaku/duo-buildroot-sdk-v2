@@ -1,0 +1,10 @@
+config BR2_PACKAGE_GO2RTC
+	bool "go2rtc"
+	depends on BR2_aarch64
+	help
+	  Camera streaming server that serves RTSP, WebRTC and more
+	  from sources such as the output of a command.
+
+	  This installs the prebuilt binary from the go2rtc releases.
+
+	  https://github.com/AlexxIT/go2rtc

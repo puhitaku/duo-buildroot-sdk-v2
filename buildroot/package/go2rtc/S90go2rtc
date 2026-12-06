@@ -1,0 +1,45 @@
+#!/bin/sh
+#
+# Starts go2rtc and restarts it whenever it exits.
+#
+
+DAEMON=go2rtc
+PIDFILE=/var/run/$DAEMON.pid
+CONFIG=/etc/go2rtc.yaml
+
+start() {
+	printf 'Starting %s: ' "$DAEMON"
+	start-stop-daemon -S -q -b -m -p "$PIDFILE" -x /bin/sh -- -c \
+		"while :; do /usr/bin/$DAEMON -config $CONFIG 2>&1 | logger -t $DAEMON; sleep 5; done"
+	status=$?
+	if [ "$status" -eq 0 ]; then
+		echo "OK"
+	else
+		echo "FAIL"
+	fi
+	return "$status"
+}
+
+stop() {
+	printf 'Stopping %s: ' "$DAEMON"
+	if start-stop-daemon -K -q -p "$PIDFILE"; then
+		rm -f "$PIDFILE"
+		# Killing the loop leaves go2rtc running.
+		start-stop-daemon -K -q -x "/usr/bin/$DAEMON"
+		echo "OK"
+	else
+		echo "FAIL"
+	fi
+}
+
+case "$1" in
+	start|stop)
+		"$1";;
+	restart|reload)
+		stop
+		sleep 1
+		start;;
+	*)
+		echo "Usage: $0 {start|stop|restart|reload}"
+		exit 1
+esac
