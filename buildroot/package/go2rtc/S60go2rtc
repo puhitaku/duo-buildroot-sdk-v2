@@ -7,12 +7,24 @@ DAEMON=go2rtc
 PIDFILE=/var/run/$DAEMON.pid
 CONFIG=/etc/go2rtc.yaml
 
+# The squashfs serves one reader at a time: the services after go2rtc would
+# page in their binaries along with it and take many times longer.
+wait_listen() {
+	i=0
+	until netstat -ltn | grep -q ":$1 "; do
+		[ "$i" -ge 60 ] && return 1
+		i=$((i + 1))
+		sleep 1
+	done
+}
+
 start() {
 	printf 'Starting %s: ' "$DAEMON"
 	start-stop-daemon -S -q -b -m -p "$PIDFILE" -x /bin/sh -- -c \
 		"while :; do /usr/bin/$DAEMON -config $CONFIG 2>&1 | logger -t $DAEMON; sleep 5; done"
 	status=$?
 	if [ "$status" -eq 0 ]; then
+		wait_listen 8554 || printf 'not listening yet, '
 		echo "OK"
 	else
 		echo "FAIL"

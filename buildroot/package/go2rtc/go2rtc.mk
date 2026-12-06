@@ -27,8 +27,8 @@ define GO2RTC_INSTALL_TARGET_CMDS
 endef
 
 define GO2RTC_INSTALL_INIT_SYSV
-	$(INSTALL) -D -m 0755 $(GO2RTC_PKGDIR)/S90go2rtc \
-		$(TARGET_DIR)/etc/init.d/S90go2rtc
+	$(INSTALL) -D -m 0755 $(GO2RTC_PKGDIR)/S60go2rtc \
+		$(TARGET_DIR)/etc/init.d/S60go2rtc
 endef
 
 $(eval $(generic-package))
