@@ -1128,6 +1128,7 @@ CVI_S32 CVI_VDEC_SendStream(VDEC_CHN VdChn, const VDEC_STREAM_S *pstStream,
 			}
 			s32Ret = checkTimeOutAndBusy(s32Ret, __LINE__);
 			if (s32Ret != 0) {
+				vb_release_block(pChnHandle->vbBLK[fb_idx]);
 				return s32Ret;
 			}
 			s32Ret =
@@ -1135,10 +1136,14 @@ CVI_S32 CVI_VDEC_SendStream(VDEC_CHN VdChn, const VDEC_STREAM_S *pstStream,
 						s32TimeOutMs, &u64DecHwTime);
 			cviVdec_Mutex_Unlock(&jpdLock);
 			if (s32Ret != CVI_SUCCESS) {
+				/*
+				 * Give back the block that get_avail_fb() took,
+				 * or the pool runs dry after a few broken frames.
+				 */
+				vb_release_block(pChnHandle->vbBLK[fb_idx]);
+				pChnHandle->stStatus.u32LeftStreamBytes -=
+					pstStream->u32Len;
 				if (s32Ret == CVI_ERR_VDEC_BUSY) {
-					pChnHandle->stStatus
-						.u32LeftStreamBytes -=
-						pstStream->u32Len;
 					CVI_VDEC_TRACE(
 						"jpeg timeout in nonblock mode[%d]\n",
 						s32TimeOutMs);
