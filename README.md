@@ -60,10 +60,11 @@ Its status page is at http://milkv.local:8754/, and both log to `/var/log/messag
 
 ### Camera
 
-go2rtc streams a USB webcam as H.264 at `rtsp://milkv.local:8554/cam`.
+go2rtc streams a USB webcam as H.264 at `rtsp://user:password@milkv.local:8554/cam`.
 While someone watches, it runs `uvcenc`, which encodes the camera's MJPEG with the SoC's video codecs.
 
 - The stream is set in `/etc/go2rtc.yaml`: 1920x1080 at a constant 15 fps, VBR up to 4 Mbps.
+- Change the RTSP user name and password there too.
 - `/mnt/system/usr/bin/uvcenc -h` lists the options, e.g. `-t rot180` for a camera mounted upside down.
 - `/mnt/system/usr/bin/uvcenc -l` lists what the cameras can capture and marks what uvcenc can encode: 4:2:2 MJPEG up to 1920x1080.
 - The go2rtc web UI and API listen only on the board, at `127.0.0.1:1984`.
