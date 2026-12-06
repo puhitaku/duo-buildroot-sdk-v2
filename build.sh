@@ -45,7 +45,7 @@ function milkv_pack_sd()
   [ ! -d out ] && mkdir out
 
   img_in="${OUTPUT_DIR}/${MILKV_BOARD}.img"
-  img_stem="${MILKV_BOARD}_`date +%Y-%m%d-%H%M`"
+  img_stem="${MILKV_BOARD}${FLAVOR:+-${FLAVOR}}_`date +%Y-%m%d-%H%M`"
   img_out="${img_stem}.img"
 
   if [ -f "${img_in}" ]; then
@@ -167,6 +167,11 @@ if [ $# -ge 1 ]; then
 else
   source ${TOP_DIR}/build/envsetup_milkv.sh list || exit 1
   build_usage && exit 0
+fi
+
+if [ -n "${FLAVOR}" ] && [ ! -f "device/${MILKV_BOARD}/flavors/${FLAVOR}.config" ]; then
+  show_err "${MILKV_BOARD} has no flavor ${FLAVOR}"
+  exit 1
 fi
 
 get_toolchain

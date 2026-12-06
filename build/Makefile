@@ -618,6 +618,10 @@ br-rootfs-pack:export TARGET_OUTPUT_DIR=$(BR_TARGET_OUTPUT_DIR)
 br-rootfs-pack: 
 	$(call print_target)
 	${Q}$(MAKE) -C $(BR_DIR) $(BR_DEFCONFIG) BR2_TOOLCHAIN_EXTERNAL_PATH=$(CROSS_COMPILE_PATH)
+ifneq ($(FLAVOR),)
+	${Q}cat $(TOP_DIR)/device/$(MV_BOARD)/flavors/$(FLAVOR).config >>$(TARGET_OUTPUT_DIR)/.config
+	${Q}$(MAKE) -C $(BR_DIR) olddefconfig BR2_TOOLCHAIN_EXTERNAL_PATH=$(CROSS_COMPILE_PATH)
+endif
 	${Q}$(BR_DIR)/utils/brmake -j${NPROC} -C $(BR_DIR)
 	# ${Q}rm -rf $(BR_ROOTFS_DIR)/*
 	${Q}rm -rf $(BR_MV_VENDOR_DIR)

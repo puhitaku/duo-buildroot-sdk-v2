@@ -30,8 +30,7 @@ target=root@$1
 if [ $# -eq 2 ]; then
 	bundle=$2
 else
-	# Bundle names start with the build time, so the last match is the newest.
-	for bundle in "$(dirname "$0")"/../../out/*.bundle.tar; do :; done
+	bundle=$(ls -t "$(dirname "$0")"/../../out/*.bundle.tar 2>/dev/null | head -n 1)
 fi
 if [ ! -f "$bundle" ]; then
 	echo "$0: no bundle found" >&2

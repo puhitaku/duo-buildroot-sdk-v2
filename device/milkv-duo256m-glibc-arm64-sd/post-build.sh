@@ -20,5 +20,8 @@ done
 # fight over by running blink.sh.
 rm -f "$TARGET_DIR/mnt/system/blink.sh"
 
+# cvi_mpi always installs uvcenc, which only go2rtc runs.
+[ "${FLAVOR:-}" = camera ] || rm -f "$TARGET_DIR/mnt/system/usr/bin/uvcenc"
+
 commit=$(git -c safe.directory='*' -C "$BOARD_DIR" describe --always --dirty 2>/dev/null || echo unknown)
-echo "$(date -u +%Y%m%dT%H%M%SZ)-$commit" >"$TARGET_DIR/etc/fw-version"
+echo "$(date -u +%Y%m%dT%H%M%SZ)-$commit${FLAVOR:+-$FLAVOR}" >"$TARGET_DIR/etc/fw-version"

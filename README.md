@@ -9,6 +9,7 @@ For more detailed documentation, please refer to: [https://milkv.io/docs/duo/get
 ## Flightradar24 feeder (Milk-V Duo 256M, Cortex-A53)
 
 `milkv-duo256m-glibc-arm64-sd` is an SD image for an RTL-SDR + dump1090 + fr24feed feeder.
+Its camera flavor also streams a USB webcam.
 It runs on the ARM core, so connect pin 35 (Boot-Switch) to GND; otherwise the boot ROM resets in a loop.
 
 ### Build
@@ -19,12 +20,14 @@ The file is ignored by git, so images built by CI have no keys.
 ```
 cp ~/.ssh/id_ed25519.pub device/milkv-duo256m-glibc-arm64-sd/authorized_keys
 ./build.sh milkv-duo256m-glibc-arm64-sd
+FLAVOR=camera ./build.sh milkv-duo256m-glibc-arm64-sd
 ```
 
-`out/` gets the SD image (`*.img`) and an update bundle (`*.bundle.tar`).
-Pushing a `v*` tag builds both on GitHub Actions and publishes them as a release.
+`out/` gets the SD image (`*.img`) and an update bundle (`*.bundle.tar`), named `*-camera_*` for the camera flavor.
+Buildroot cannot remove packages, so delete `buildroot/output/milkv-duo256m-glibc-arm64-sd` before switching from the camera flavor to the plain image.
+Pushing a `v*` tag builds both flavors on GitHub Actions and publishes them as a release.
 
-After a full build, changes to the rootfs rebuild in minutes:
+After a full build, changes to the rootfs rebuild in minutes, with `FLAVOR` set as in the full build:
 
 ```
 source build/envsetup_milkv.sh milkv-duo256m-glibc-arm64-sd
@@ -60,7 +63,7 @@ Its status page is at http://milkv.local:8754/, and both log to `/var/log/messag
 
 ### Camera
 
-go2rtc streams a USB webcam as H.264 at `rtsp://user:password@milkv.local:8554/cam`.
+In the camera flavor, go2rtc streams a USB webcam as H.264 at `rtsp://user:password@milkv.local:8554/cam`.
 While someone watches, it runs `uvcenc`, which encodes the camera's MJPEG with the SoC's video codecs.
 
 - The stream is set in `/etc/go2rtc.yaml`: 1920x1080 at a constant 15 fps, VBR up to 4 Mbps.
