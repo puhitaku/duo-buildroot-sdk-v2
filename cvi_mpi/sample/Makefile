@@ -1,5 +1,5 @@
 ifeq ($(CHIP_ARCH), $(filter $(CHIP_ARCH), CV181X))
-	SUBDIRS := common sensor_test venc vdecvo vio sample_panel sample_ir_auto region audio ive vdec
+	SUBDIRS := common sensor_test venc vdecvo vio sample_panel sample_ir_auto region audio ive vdec uvcenc
 else ifeq ($(CHIP_ARCH), $(filter $(CHIP_ARCH), CV180X))
 	SUBDIRS := common sensor_test venc sample_ir_auto region audio vdec
 endif

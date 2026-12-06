@@ -83,6 +83,10 @@ ifneq ($(FLASH_SIZE_SHRINK),y)
 	@if [ -e "sample/audio/cvi_mp3player" ]; then cp -f sample/audio/cvi_mp3player $(DESTDIR)/usr/bin; fi
 endif
 
+	@if [ -f sample/uvcenc/uvcenc ]; then \
+		cp -f sample/uvcenc/uvcenc $(DESTDIR)/usr/bin; \
+	fi
+
 	# copy mw lib
 	@cp -a lib/*.so*  $(DESTDIR)/usr/lib
 	@cp -a lib/3rd/*.so*  $(DESTDIR)/usr/lib/3rd
