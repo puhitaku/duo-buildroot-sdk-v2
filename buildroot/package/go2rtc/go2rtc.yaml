@@ -3,6 +3,11 @@
 streams:
   cam: exec:/mnt/system/usr/bin/uvcenc -s 1920x1080 -r 15 -m vbr -b 4000#killsignal=15#killtimeout=5
 
+# Viewers log in with these: rtsp://user:password@milkv.local:8554/cam
+rtsp:
+  username: user
+  password: password
+
 # The API can add streams that run commands as root.
 api:
   listen: "127.0.0.1:1984"
