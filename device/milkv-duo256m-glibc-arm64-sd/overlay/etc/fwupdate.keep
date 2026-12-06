@@ -1,6 +1,7 @@
 # Changes to these paths survive fwupdate. Every other change in the
 # overlay is discarded, so that the new image shows through.
 /etc/default/dump1090
+/etc/dhcpcd.conf
 /etc/dropbear
 /etc/fr24feed.ini
 /etc/go2rtc.yaml
